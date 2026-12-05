@@ -1,0 +1,300 @@
+/**
+ * app.js — 全体オーケストレーション・イベントリスナー
+ * 出題 → 回答判定 → フィードバック → SRS 更新 → ループ復習 → セッション完了（ストリーク更新）
+ */
+(function () {
+  'use strict';
+
+  const { AppStorage: Store, SRS, UI, Speech } = window;
+  const $ = (id) => document.getElementById(id);
+  const QUESTIONS_URL = 'data/questions_sample.json';
+
+  const state = {
+    questions: [],
+    progress: null,
+    session: null,
+    practice: false,
+    combo: 0, // 連続正解
+    missStreak: 0, // 連続ミス
+    streakResult: null,
+    speaking: false,
+  };
+
+  // ---------- データ読み込み ----------
+  function isValidQuestion(q) {
+    return (
+      q &&
+      typeof q.id === 'string' &&
+      ['N5', 'N4', 'N3', 'N2'].includes(q.level) &&
+      typeof q.prompt === 'string' &&
+      typeof q.target === 'string' &&
+      Array.isArray(q.tokens) &&
+      q.tokens.length > 0
+    );
+  }
+
+  async function loadQuestions() {
+    let data = null;
+    // file:// では fetch が CORS で失敗するため、同梱の JS データを使う
+    if (location.protocol !== 'file:') {
+      try {
+        const res = await fetch(QUESTIONS_URL, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } catch (e) {
+        console.warn('問題データの取得に失敗したため同梱データを使用します:', e.message);
+      }
+    }
+    if (!Array.isArray(data)) data = window.SAMPLE_QUESTIONS || [];
+    const valid = data.filter(isValidQuestion);
+    if (valid.length !== data.length) console.warn(`不正な問題データを ${data.length - valid.length} 件スキップしました。`);
+    return valid;
+  }
+
+  // ---------- 画面 ----------
+  function today() {
+    return Store.todayStr();
+  }
+
+  function refreshHome() {
+    const t = today();
+    UI.renderHome({
+      progress: state.progress,
+      questions: state.questions,
+      dueCount: SRS.countDue(state.questions, state.progress, t),
+      newCount: SRS.countNew(state.questions, state.progress),
+      today: t,
+    });
+  }
+
+  function goHome() {
+    Speech.stopListening();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    UI.hideFeedback();
+    state.session = null;
+    refreshHome();
+    UI.showScreen('home');
+  }
+
+  // ---------- セッション ----------
+  function startSession() {
+    if (!state.questions.length) {
+      UI.toast('問題データがありません。', true);
+      return;
+    }
+    const t = today();
+    let queue = SRS.getDailySessionQueue(state.questions, state.progress, t);
+    state.practice = queue.length === 0;
+    if (state.practice) {
+      queue = SRS.getPracticeQueue(state.questions, state.progress, 5);
+      UI.toast('今日の復習は完了！練習モードです（復習日は変わりません）');
+    }
+    state.session = new SRS.Session(queue, state.progress, { updateSrs: !state.practice, today: t });
+    state.combo = 0;
+    state.missStreak = 0;
+    UI.setProgress(0);
+    UI.showScreen('lesson');
+    showQuestion();
+  }
+
+  function modeFor(q) {
+    return q.level === 'N5' || q.level === 'N4' ? 'tokens' : 'choice';
+  }
+
+  function showQuestion() {
+    const q = state.session.current;
+    UI.hideFeedback();
+    UI.renderQuestion(q, {
+      mode: modeFor(q),
+      isRetry: state.session.attempted.has(q.id),
+      streak: UI.visibleStreak(state.progress.streak, today()),
+      onChange: (has) => UI.setCheckEnabled(has),
+    });
+    $('btn-mic').hidden = !Speech.isRecognitionSupported();
+    $('btn-speak').hidden = !Speech.isTtsSupported();
+  }
+
+  function normalizeAnswer(s) {
+    return String(s).replace(/[\s　]/g, '').normalize('NFKC');
+  }
+
+  function checkAnswer() {
+    if (!state.session || UI.isFeedbackOpen() || !UI.hasAnswer()) return;
+    const q = state.session.current;
+    const correct = normalizeAnswer(UI.getAnswer()) === normalizeAnswer(q.target);
+    submit(correct);
+  }
+
+  function submit(correct, heardText) {
+    const q = state.session.current;
+    Speech.stopListening();
+    UI.lockAnswer();
+    state.session.answer(correct);
+    if (state.session.updateSrs) Store.saveProgress(state.progress);
+    UI.setProgress(state.session.progressRatio);
+
+    let pose;
+    let message;
+    if (correct) {
+      state.combo += 1;
+      state.missStreak = 0;
+      if (state.combo >= 3 && state.combo % 3 === 0) {
+        pose = 'keepitup';
+        message = `${state.combo}問連続正解！その調子！`;
+      }
+    } else {
+      state.combo = 0;
+      state.missStreak += 1;
+      if (state.missStreak >= 2) message = 'どんまい！間違えても大丈夫。ゆっくりいこう';
+    }
+    UI.showFeedback({ correct, question: q, heardText, pose, message });
+    // 正解時は文全体を読み上げて定着を助ける
+    if (correct) speakQuestion(q, true);
+  }
+
+  function continueSession() {
+    if (!state.session) return;
+    UI.hideFeedback();
+    state.session.next();
+    if (state.session.isComplete) finishSession();
+    else showQuestion();
+  }
+
+  function finishSession() {
+    const s = state.session;
+    const t = today();
+    state.streakResult = Store.checkAndUpdateStreak(state.progress, t);
+    Store.saveProgress(state.progress);
+
+    const firstTryCorrect = s.initialTotal - new Set(s.queue.slice(s.initialTotal).map((q) => q.id)).size;
+    const accuracy = s.initialTotal ? Math.round((firstTryCorrect / s.initialTotal) * 100) : 100;
+    UI.renderComplete({
+      total: s.initialTotal,
+      accuracy,
+      note: s.mistakeCount
+        ? `間違えた問題もぜんぶ解き直しました！（やり直し ${s.mistakeCount} 回）`
+        : 'パーフェクト！すべて一発正解です 🎯',
+    });
+    UI.showScreen('complete');
+    state.session = null;
+  }
+
+  function afterComplete() {
+    const r = state.streakResult;
+    if (r && r.changed) {
+      const notes = [];
+      if (r.usedFreeze) notes.push('🧊 フリーズを使ってストリークを守りました！');
+      if (r.reset) notes.push('新しいストリークのスタート！毎日続けよう');
+      if (r.earnedFreeze) notes.push('🎁 7日連続ボーナス：フリーズを1つ獲得！');
+      if (!notes.length) notes.push('明日もレッスンしてストリークを伸ばそう！');
+      UI.renderStreak({ streak: state.progress.streak.current, note: notes.join(' '), today: today() });
+      UI.showScreen('streak');
+    } else {
+      goHome();
+    }
+  }
+
+  // ---------- 音声 ----------
+  function speakQuestion(q = state.session && state.session.current, full = false) {
+    if (!q) return;
+    const text = UI.stripRuby(q.audioText || q.prompt.replace(/＿+/g, q.target));
+    const btn = $('btn-speak');
+    const ok = Speech.speak(text, q.level, {
+      onStart: () => btn.classList.add('is-speaking'),
+      onEnd: () => btn.classList.remove('is-speaking'),
+    });
+    if (!ok && !full) UI.toast('このブラウザは音声読み上げに対応していません。', true);
+  }
+
+  async function listen() {
+    const q = state.session && state.session.current;
+    if (!q || UI.isFeedbackOpen()) return;
+    const btn = $('btn-mic');
+    const status = $('mic-status');
+    if (btn.classList.contains('is-listening')) {
+      Speech.stopListening();
+      return;
+    }
+    btn.classList.add('is-listening');
+    status.textContent = '聞いています…答えを言ってください';
+    try {
+      const { matched, transcript } = await Speech.listenAndCheck(q);
+      if (state.session && state.session.current === q && !UI.isFeedbackOpen()) {
+        if (matched) {
+          status.textContent = '';
+          submit(true, transcript);
+        } else {
+          status.textContent = transcript ? `「${transcript}」と聞こえました。もう一度どうぞ` : '聞き取れませんでした。';
+        }
+      }
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      btn.classList.remove('is-listening');
+    }
+  }
+
+  // ---------- インポート / エクスポート ----------
+  function handleExport() {
+    try {
+      Store.exportProgress(state.progress);
+      UI.toast('progress_backup.json を保存しました');
+    } catch (e) {
+      UI.toast(`エクスポートに失敗しました：${e.message}`, true);
+    }
+  }
+
+  async function handleImport(e) {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      state.progress = await Store.importProgress(file);
+      goHome();
+      UI.toast('学習データを読み込みました');
+    } catch (err) {
+      UI.toast(`インポートできません：${err.message}`, true);
+    }
+  }
+
+  // ---------- イベント ----------
+  function bindEvents() {
+    $('btn-start').addEventListener('click', startSession);
+    $('btn-check').addEventListener('click', checkAnswer);
+    $('btn-continue').addEventListener('click', continueSession);
+    $('btn-quit').addEventListener('click', () => {
+      if (window.confirm('レッスンをやめますか？（ここまでの復習結果は保存されています）')) goHome();
+    });
+    $('btn-after-complete').addEventListener('click', afterComplete);
+    $('btn-home').addEventListener('click', goHome);
+    $('btn-speak').addEventListener('click', () => speakQuestion());
+    $('btn-mic').addEventListener('click', listen);
+    $('btn-export').addEventListener('click', handleExport);
+    $('import-file').addEventListener('change', handleImport);
+
+    document.addEventListener('keydown', (e) => {
+      if (!$('screen-lesson').classList.contains('is-active')) return;
+      if (e.target.tagName === 'BUTTON' && e.key === 'Enter') return; // ボタン自身のクリックに任せる
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (UI.isFeedbackOpen()) continueSession();
+        else checkAnswer();
+      } else if (/^[1-9]$/.test(e.key) && !UI.isFeedbackOpen()) {
+        UI.selectChoiceByIndex(Number(e.key) - 1);
+      }
+    });
+  }
+
+  async function init() {
+    UI.preloadMascot();
+    bindEvents();
+    state.progress = Store.loadProgress();
+    state.questions = await loadQuestions();
+    if (!state.questions.length) UI.toast('問題データを読み込めませんでした。', true);
+    goHome();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

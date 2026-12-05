@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#58cc02">
+  <title>にほんごステップ — JLPT N5〜N2</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ===== ホーム画面 ===== -->
+    <section class="screen screen-home is-active" id="screen-home" aria-labelledby="home-title">
+      <header class="home-header">
+        <h1 id="home-title" class="brand">にほんご<span>ステップ</span></h1>
+        <div class="streak-pill" title="連続学習日数">
+          <span aria-hidden="true">🔥</span>
+          <span id="home-streak">0</span>
+        </div>
+      </header>
+
+      <div class="hero-card">
+        <div class="mascot-hero">
+          <img class="mascot mascot-lg" id="home-mascot" src="assets/shibo/hello.png" alt="しばお" width="283" height="360">
+          <p class="bubble bubble-left" id="home-bubble">こんにちは！</p>
+        </div>
+        <p class="hero-count"><span aria-hidden="true">🔥</span><span id="hero-streak">0</span><small>日連続</small></p>
+        <p class="hero-sub" id="hero-message">今日のレッスンを始めましょう！</p>
+        <div class="freeze-row" aria-label="ストリークフリーズ">
+          <span>🧊 フリーズ</span>
+          <span id="freeze-count" class="freeze-count">1 / 2</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-num" id="stat-due">0</span>
+          <span class="stat-label">復習</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="stat-new">0</span>
+          <span class="stat-label">新しい問題</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="stat-mastered">0</span>
+          <span class="stat-label">定着（Box5）</span>
+        </div>
+      </div>
+
+      <div class="level-list" id="level-list" aria-label="レベル別の進み具合"></div>
+
+      <button type="button" class="btn btn-primary btn-block" id="btn-start">レッスンを始める</button>
+
+      <details class="data-panel">
+        <summary>データの保存・読み込み</summary>
+        <p class="data-note">学習データはこのブラウザ（LocalStorage）に保存されます。</p>
+        <div class="data-actions">
+          <button type="button" class="btn btn-secondary" id="btn-export">エクスポート</button>
+          <label class="btn btn-secondary" for="import-file">インポート</label>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===== レッスン画面 ===== -->
+    <section class="screen screen-lesson" id="screen-lesson" aria-label="レッスン">
+      <header class="lesson-header">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="レッスンをやめる">✕</button>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="streak-pill small" aria-label="連続学習日数">
+          <span aria-hidden="true">🔥</span><span id="lesson-streak">0</span>
+        </div>
+      </header>
+
+      <div class="lesson-body">
+        <div class="q-meta">
+          <span class="badge" id="q-level">N5</span>
+          <span class="q-category" id="q-category">語彙</span>
+          <span class="retry-tag" id="q-retry" hidden>もう一度</span>
+        </div>
+        <h2 class="q-instruction" id="q-instruction">正しいものを選んでください</h2>
+
+        <div class="q-prompt-row">
+          <img class="mascot mascot-sm" id="lesson-mascot" src="assets/shibo/thinking.png" alt="考え中のしばお" width="265" height="360">
+          <div class="q-bubble">
+            <button type="button" class="speak-btn" id="btn-speak" aria-label="音声を再生">🔊</button>
+            <p class="q-prompt" id="q-prompt" lang="ja"></p>
+          </div>
+        </div>
+        <p class="q-meaning" id="q-meaning"></p>
+
+        <div class="answer-area" id="answer-area" aria-label="回答エリア" aria-live="polite"></div>
+        <div class="token-bank" id="token-bank" aria-label="選択肢"></div>
+
+        <div class="mic-row">
+          <button type="button" class="mic-btn" id="btn-mic" aria-label="声で答える">🎤 声で答える</button>
+          <span class="mic-status" id="mic-status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <footer class="lesson-footer">
+        <button type="button" class="btn btn-primary btn-block" id="btn-check" disabled>チェック</button>
+      </footer>
+
+      <!-- フィードバック ボトムシート -->
+      <div class="sheet" id="sheet" role="dialog" aria-live="assertive" aria-labelledby="sheet-title">
+        <div class="sheet-inner">
+          <img class="mascot sheet-mascot" id="sheet-mascot" src="assets/shibo/correct.png" alt="" width="320" height="360">
+          <h3 class="sheet-title" id="sheet-title"></h3>
+          <p class="sheet-answer" id="sheet-answer" lang="ja"></p>
+          <p class="sheet-explain" id="sheet-explain" lang="ja"></p>
+          <button type="button" class="btn btn-block" id="btn-continue">次へ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 完了画面 ===== -->
+    <section class="screen screen-complete" id="screen-complete" aria-labelledby="complete-title">
+      <div class="complete-inner">
+        <img class="mascot mascot-xl" src="assets/shibo/congrats.png" alt="トロフィーを掲げて喜ぶしばお" width="360" height="350">
+        <h2 id="complete-title">レッスン完了！</h2>
+        <p class="complete-note" id="complete-note"></p>
+        <div class="complete-stats">
+          <div class="stat"><span class="stat-num" id="complete-total">0</span><span class="stat-label">問題</span></div>
+          <div class="stat"><span class="stat-num" id="complete-accuracy">0%</span><span class="stat-label">正答率</span></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-after-complete">つづける</button>
+      </div>
+    </section>
+
+    <!-- ===== ストリーク更新画面 ===== -->
+    <section class="screen screen-streak" id="screen-streak" aria-labelledby="streak-title">
+      <div class="complete-inner">
+        <img class="mascot mascot-xl" src="assets/shibo/keepitup.png" alt="炎を背負ってガッツポーズするしばお" width="354" height="360">
+        <p class="streak-big"><span id="streak-big">1</span></p>
+        <h2 id="streak-title">日連続！その調子！</h2>
+        <p class="complete-note" id="streak-note"></p>
+        <div class="week-dots" id="week-dots" aria-hidden="true"></div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-home">ホームへ</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- file:// で開いた場合の問題データ（fetch が使えないため） -->
+  <script src="data/questions_sample.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
