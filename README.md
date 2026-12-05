@@ -25,11 +25,13 @@ GitHub Pages / Firebase Hosting などの静的ホスティングにそのまま
 │   ├── srs.js                # Leitner 5-box SRS・セッションキュー・ループ復習
 │   ├── storage.js            # LocalStorage・ストリーク判定・JSONインポート/エクスポート
 │   ├── speech.js             # Web Speech API（読み上げ・音声認識）
+│   ├── bgm.js                # 画面ごとのBGM（クロスフェード・ミュート）
 │   └── ui.js                 # DOM描画（トークン、プログレスバー、ルビ、しばお）
 ├── data/
 │   ├── questions_sample.json # N5〜N2 サンプル問題（12問）
 │   └── questions_sample.js   # 上記と同内容（file:// 用）
-└── assets/shibo/             # しばおの6ポーズ
+├── assets/shibo/             # しばおの6ポーズ
+└── BGM/                      # BGM（MP3）
 ```
 
 ## 学習の仕組み
@@ -40,6 +42,9 @@ GitHub Pages / Firebase Hosting などの静的ホスティングにそのまま
 - **ストリーク**: セッション完了で更新。1日空いてもフリーズがあれば1つ消費して継続。7日達成ごとにフリーズ+1（最大2）。
 - **ルビ**: 問題文中の `{漢字|かんじ}` は `<ruby>` で表示されます。
 - **音声**: 🔊 で ja-JP 読み上げ（N5/N4 は 0.85 倍速）。🎤 で発話して回答（対応ブラウザのみ）。
+- **BGM**: ホーム「Shiba Study Stroll」、レッスン中「Puzzle Pond」、完了時「Quest Complete Fanfare」（1回のみ）。
+  ブラウザの自動再生制限のため、最初のタップ後に流れ始めます。🎵 ボタンでミュート（設定は保存）。
+  読み上げ中は音量を下げ、🎤 の聞き取り中は無音にします。
 - **キーボード**: Enter でチェック／次へ、数字キーで4択を選択。
 
 ### しばおの出番

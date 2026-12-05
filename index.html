@@ -15,9 +15,12 @@
     <section class="screen screen-home is-active" id="screen-home" aria-labelledby="home-title">
       <header class="home-header">
         <h1 id="home-title" class="brand">にほんご<span>ステップ</span></h1>
-        <div class="streak-pill" title="連続学習日数">
-          <span aria-hidden="true">🔥</span>
-          <span id="home-streak">0</span>
+        <div class="header-right">
+          <button type="button" class="icon-btn bgm-toggle" aria-label="BGMをミュート">🎵</button>
+          <div class="streak-pill" title="連続学習日数">
+            <span aria-hidden="true">🔥</span>
+            <span id="home-streak">0</span>
+          </div>
         </div>
       </header>
 
@@ -71,6 +74,7 @@
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
+        <button type="button" class="icon-btn bgm-toggle small" aria-label="BGMをミュート">🎵</button>
         <div class="streak-pill small" aria-label="連続学習日数">
           <span aria-hidden="true">🔥</span><span id="lesson-streak">0</span>
         </div>
@@ -152,6 +156,7 @@
   <script src="js/storage.js"></script>
   <script src="js/srs.js"></script>
   <script src="js/speech.js"></script>
+  <script src="js/bgm.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 </body>

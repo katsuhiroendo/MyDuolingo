@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const { AppStorage: Store, SRS, UI, Speech } = window;
+  const { AppStorage: Store, SRS, UI, Speech, BGM } = window;
   const $ = (id) => document.getElementById(id);
   const QUESTIONS_URL = 'data/questions_sample.json';
 
@@ -71,9 +71,11 @@
     Speech.stopListening();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     UI.hideFeedback();
+    BGM.duck(null);
     state.session = null;
     refreshHome();
     UI.showScreen('home');
+    BGM.play('home');
   }
 
   // ---------- セッション ----------
@@ -94,6 +96,7 @@
     state.missStreak = 0;
     UI.setProgress(0);
     UI.showScreen('lesson');
+    BGM.play('lesson');
     showQuestion();
   }
 
@@ -176,6 +179,10 @@
         : 'パーフェクト！すべて一発正解です 🎯',
     });
     UI.showScreen('complete');
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    $('btn-speak').classList.remove('is-speaking');
+    BGM.duck(null);
+    BGM.play('complete', { restart: true });
     state.session = null;
   }
 
@@ -200,8 +207,14 @@
     const text = UI.stripRuby(q.audioText || q.prompt.replace(/＿+/g, q.target));
     const btn = $('btn-speak');
     const ok = Speech.speak(text, q.level, {
-      onStart: () => btn.classList.add('is-speaking'),
-      onEnd: () => btn.classList.remove('is-speaking'),
+      onStart: () => {
+        btn.classList.add('is-speaking');
+        BGM.duck('speech');
+      },
+      onEnd: () => {
+        btn.classList.remove('is-speaking');
+        BGM.duck(null);
+      },
     });
     if (!ok && !full) UI.toast('このブラウザは音声読み上げに対応していません。', true);
   }
@@ -216,6 +229,7 @@
       return;
     }
     btn.classList.add('is-listening');
+    BGM.duck('silent'); // マイクが BGM を拾わないように
     status.textContent = '聞いています…答えを言ってください';
     try {
       const { matched, transcript } = await Speech.listenAndCheck(q);
@@ -231,6 +245,7 @@
       status.textContent = e.message;
     } finally {
       btn.classList.remove('is-listening');
+      BGM.duck(null);
     }
   }
 
@@ -272,6 +287,14 @@
     $('btn-mic').addEventListener('click', listen);
     $('btn-export').addEventListener('click', handleExport);
     $('import-file').addEventListener('change', handleImport);
+    document.querySelectorAll('.bgm-toggle').forEach((b) => b.addEventListener('click', () => BGM.toggleMuted()));
+    BGM.onMuteChange((muted) => {
+      document.querySelectorAll('.bgm-toggle').forEach((b) => {
+        b.textContent = muted ? '🔇' : '🎵';
+        b.classList.toggle('is-muted', muted);
+        b.setAttribute('aria-label', muted ? 'BGMを再生' : 'BGMをミュート');
+      });
+    });
 
     document.addEventListener('keydown', (e) => {
       if (!$('screen-lesson').classList.contains('is-active')) return;
