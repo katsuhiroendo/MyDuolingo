@@ -5,7 +5,8 @@
 (function () {
   'use strict';
 
-  const { AppStorage: Store, SRS, UI, Speech, BGM } = window;
+  const { AppStorage: Store, SRS, UI, Speech, BGM, I18N, JLSGate } = window;
+  const t = (key, vars) => I18N.t(key, vars);
   const $ = (id) => document.getElementById(id);
   const QUESTIONS_URL = 'data/questions_sample.json';
   const LEVEL_KEY = 'jp_level';
@@ -101,7 +102,7 @@
   // ---------- セッション ----------
   function startSession() {
     if (!state.questions.length) {
-      UI.toast('問題データがありません。', true);
+      UI.toast(t('toast.noData'), true);
       return;
     }
     const t = today();
@@ -110,7 +111,7 @@
     state.practice = queue.length === 0;
     if (state.practice) {
       queue = SRS.getPracticeQueue(state.questions, state.progress, 5, { level: state.level });
-      UI.toast('今日の復習は完了！練習モードです（復習日は変わりません）');
+      UI.toast(t('toast.practice'));
     }
     state.session = new SRS.Session(queue, state.progress, { updateSrs: !state.practice, today: t });
     state.combo = 0;
@@ -128,7 +129,7 @@
     Store.clearSession();
     const session = SRS.Session.fromJSON(saved, state.byId, state.progress);
     if (!session) {
-      UI.toast('セーブデータを読み込めなかったため、新しいレッスンを始めます', true);
+      UI.toast(t('toast.resumeFail'), true);
       return false;
     }
     state.session = session;
@@ -139,7 +140,7 @@
     UI.showScreen('lesson');
     BGM.play('lesson');
     showQuestion();
-    UI.toast(`続きから再開します（残り ${session.remaining} 問）`);
+    UI.toast(t('toast.resume', { n: session.remaining }));
     return true;
   }
 
@@ -163,8 +164,8 @@
       savedDate: today(),
     });
     goHome();
-    if (ok) UI.toast(`セーブしました。続き（残り ${s.remaining} 問）はホームから再開できます`);
-    else UI.toast('セーブできませんでした（ブラウザの保存領域を確認してください）', true);
+    if (ok) UI.toast(t('toast.saved', { n: s.remaining }));
+    else UI.toast(t('toast.saveFail'), true);
   }
 
   function modeFor(q) {
@@ -213,12 +214,12 @@
       state.missStreak = 0;
       if (state.combo >= 3 && state.combo % 3 === 0) {
         pose = 'keepitup';
-        message = `${state.combo}問連続正解！その調子！`;
+        message = t('fb.combo', { n: state.combo });
       }
     } else {
       state.combo = 0;
       state.missStreak += 1;
-      if (state.missStreak >= 2) message = 'どんまい！間違えても大丈夫。ゆっくりいこう';
+      if (state.missStreak >= 2) message = t('fb.missStreak');
     }
     UI.showFeedback({ correct, question: q, heardText, pose, message });
     // 正解時は文全体を読み上げて定着を助ける
@@ -246,8 +247,8 @@
       total: s.initialTotal,
       accuracy,
       note: s.mistakeCount
-        ? `間違えた問題もぜんぶ解き直しました！（やり直し ${s.mistakeCount} 回）`
-        : 'パーフェクト！すべて一発正解です 🎯',
+        ? t('complete.mistakes', { n: s.mistakeCount })
+        : t('complete.perfect'),
     });
     UI.showScreen('complete');
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -261,10 +262,10 @@
     const r = state.streakResult;
     if (r && r.changed) {
       const notes = [];
-      if (r.usedFreeze) notes.push('🧊 フリーズを使ってストリークを守りました！');
-      if (r.reset) notes.push('新しいストリークのスタート！毎日続けよう');
-      if (r.earnedFreeze) notes.push('🎁 7日連続ボーナス：フリーズを1つ獲得！');
-      if (!notes.length) notes.push('明日もレッスンしてストリークを伸ばそう！');
+      if (r.usedFreeze) notes.push(t('streak.freezeUsed'));
+      if (r.reset) notes.push(t('streak.reset'));
+      if (r.earnedFreeze) notes.push(t('streak.bonus'));
+      if (!notes.length) notes.push(t('streak.keep'));
       UI.renderStreak({ streak: state.progress.streak.current, note: notes.join(' '), today: today() });
       UI.showScreen('streak');
     } else {
@@ -287,7 +288,7 @@
         BGM.duck(null);
       },
     });
-    if (!ok && !full) UI.toast('このブラウザは音声読み上げに対応していません。', true);
+    if (!ok && !full) UI.toast(t('toast.noTts'), true);
   }
 
   async function listen() {
@@ -301,7 +302,7 @@
     }
     btn.classList.add('is-listening');
     BGM.duck('silent'); // マイクが BGM を拾わないように
-    status.textContent = '聞いています…答えを言ってください';
+    status.textContent = t('mic.listening');
     try {
       const { matched, transcript } = await Speech.listenAndCheck(q);
       if (state.session && state.session.current === q && !UI.isFeedbackOpen()) {
@@ -309,11 +310,11 @@
           status.textContent = '';
           submit(true, transcript);
         } else {
-          status.textContent = transcript ? `「${transcript}」と聞こえました。もう一度どうぞ` : '聞き取れませんでした。';
+          status.textContent = transcript ? t('mic.heard', { t: transcript }) : t('mic.notHeard');
         }
       }
     } catch (e) {
-      status.textContent = e.message;
+      status.textContent = errorText(e);
     } finally {
       btn.classList.remove('is-listening');
       BGM.duck(null);
@@ -324,9 +325,9 @@
   function handleExport() {
     try {
       Store.exportProgress(state.progress);
-      UI.toast('progress_backup.json を保存しました');
+      UI.toast(t('toast.exported'));
     } catch (e) {
-      UI.toast(`エクスポートに失敗しました：${e.message}`, true);
+      UI.toast(t('toast.exportFail', { e: e.message }), true);
     }
   }
 
@@ -339,9 +340,9 @@
       state.progress = await Store.importProgress(file);
       Store.clearSession(); // 進捗が入れかわったので途中のレッスンは破棄
       goHome();
-      UI.toast('学習データを読み込みました');
+      UI.toast(t('toast.imported'));
     } catch (err) {
-      UI.toast(`インポートできません：${err.message}`, true);
+      UI.toast(t('toast.importFail', { e: errorText(err) }), true);
     }
   }
 
@@ -366,7 +367,7 @@
     $('btn-check').addEventListener('click', checkAnswer);
     $('btn-continue').addEventListener('click', continueSession);
     $('btn-quit').addEventListener('click', () => {
-      if (window.confirm('セーブせずにやめますか？\n（解答済みの問題の結果は保存されています。続きから再開したいときは「セーブして終了」を使ってください）')) {
+      if (window.confirm(t('quit.confirm'))) {
         Store.clearSession();
         goHome();
       }
@@ -392,12 +393,10 @@
     });
     $('import-file').addEventListener('change', handleImport);
     document.querySelectorAll('.bgm-toggle').forEach((b) => b.addEventListener('click', () => BGM.toggleMuted()));
-    BGM.onMuteChange((muted) => {
-      document.querySelectorAll('.bgm-toggle').forEach((b) => {
-        b.textContent = muted ? '🔇' : '🎵';
-        b.classList.toggle('is-muted', muted);
-        b.setAttribute('aria-label', muted ? 'BGMを再生' : 'BGMをミュート');
-      });
+    BGM.onMuteChange(updateBgmButtons);
+    I18N.onChange(() => {
+      updateBgmButtons(BGM.isMuted());
+      if ($('screen-home').classList.contains('is-active') && state.progress) refreshHome();
     });
 
     document.addEventListener('keydown', (e) => {
@@ -413,13 +412,42 @@
     });
   }
 
+  function updateBgmButtons(muted) {
+    document.querySelectorAll('.bgm-toggle').forEach((b) => {
+      b.textContent = muted ? '🔇' : '🎵';
+      b.classList.toggle('is-muted', muted);
+      b.setAttribute('aria-label', t(muted ? 'bgm.play' : 'bgm.mute'));
+    });
+  }
+
+  /** 保存・音声のエラーを表示言語で（コードがなければ原文） */
+  function errorText(e) {
+    if (!e) return '';
+    if (e.code === 'invalid') {
+      const field = (String(e.message).match(/[A-Za-z][\w.]*/) || ['data'])[0];
+      return t('err.invalid', { e: field });
+    }
+    if (e.code === 'recognition') return t('err.recognition', { e: e.detail || '' });
+    if (e.code) return t(`err.${e.code}`);
+    return e.message;
+  }
+
   async function init() {
+    // JLS から起動したときだけ使える（他の JLS ツールと同じ）
+    const session = await JLSGate.ready;
+    I18N.setLocale(I18N.detect(session && session.locale), { save: false });
+    if (!session) {
+      JLSGate.showGate();
+      return;
+    }
+    Store.setUser(session.uid);
+    document.body.classList.remove('is-locked');
     UI.preloadMascot();
     bindEvents();
     state.progress = Store.loadProgress();
     state.questions = await loadQuestions();
     state.byId = new Map(state.questions.map((q) => [q.id, q]));
-    if (!state.questions.length) UI.toast('問題データを読み込めませんでした。', true);
+    if (!state.questions.length) UI.toast(t('toast.loadFail'), true);
     goHome();
   }
 

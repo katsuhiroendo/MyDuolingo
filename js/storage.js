@@ -4,8 +4,24 @@
 (function (root) {
   'use strict';
 
-  const STORAGE_KEY = 'jp_learning_progress';
-  const SESSION_KEY = 'jp_saved_session';
+  const BASE_STORAGE_KEY = 'jp_learning_progress';
+  const BASE_SESSION_KEY = 'jp_saved_session';
+  let STORAGE_KEY = BASE_STORAGE_KEY;
+  let SESSION_KEY = BASE_SESSION_KEY;
+
+  /** JLS の利用者ごとに保存先を分ける（同じ端末を複数の生徒が使っても混ざらない） */
+  function setUser(uid) {
+    const suffix = uid ? `:${uid}` : '';
+    STORAGE_KEY = BASE_STORAGE_KEY + suffix;
+    SESSION_KEY = BASE_SESSION_KEY + suffix;
+  }
+
+  /** 画面で翻訳するためのコード付きエラー（message は日本語の原文） */
+  function codedError(code, message) {
+    const e = new Error(message);
+    e.code = code;
+    return e;
+  }
   const MAX_FREEZE = 2;
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -218,21 +234,22 @@
   /** File を読み込み・検証して LocalStorage に保存。検証済みの進捗を返す Promise */
   function importProgress(file) {
     return new Promise((resolve, reject) => {
-      if (!file) return reject(new Error('ファイルが選択されていません。'));
+      if (!file) return reject(codedError('noFile', 'ファイルが選択されていません。'));
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error('ファイルを読み込めませんでした。'));
+      reader.onerror = () => reject(codedError('readFail', 'ファイルを読み込めませんでした。'));
       reader.onload = () => {
         let parsed;
         try {
           parsed = JSON.parse(reader.result);
         } catch (e) {
-          return reject(new Error('JSON として解析できません。'));
+          return reject(codedError('notJson', 'JSON として解析できません。'));
         }
         try {
           const valid = validateProgress(parsed);
-          if (!saveProgress(valid)) return reject(new Error('LocalStorage へ保存できませんでした。'));
+          if (!saveProgress(valid)) return reject(codedError('saveFail', 'LocalStorage へ保存できませんでした。'));
           resolve(valid);
         } catch (e) {
+          e.code = 'invalid';
           reject(e);
         }
       };
@@ -241,7 +258,13 @@
   }
 
   const Storage = {
-    STORAGE_KEY,
+    get STORAGE_KEY() {
+      return STORAGE_KEY;
+    },
+    get SESSION_KEY() {
+      return SESSION_KEY;
+    },
+    setUser,
     MAX_FREEZE,
     formatDate,
     parseDate,

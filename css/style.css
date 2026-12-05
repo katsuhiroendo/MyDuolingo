@@ -396,3 +396,38 @@ ruby rt { font-size: .55em; color: var(--muted); font-weight: 500; }
 .week-dots span.on { background: var(--orange); color: #fff; }
 
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1; color: var(--muted); font-weight: 700; }
+
+/* ===== 表示言語（JLS と同じ7言語） ===== */
+.lang-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0 0 14px; }
+.lang-btn {
+  min-width: 40px; height: 42px; padding: 0 4px;
+  font-size: 1.35rem; line-height: 1;
+  background: var(--bg); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px;
+  cursor: pointer;
+}
+.lang-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+.lang-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.lang-btn[aria-pressed="true"] { background: #ddf4ff; border-color: #84d8ff; }
+
+/* 解説の訳（原文の日本語解説の下） */
+.sheet-explain-l10n { margin-top: -6px; color: var(--muted); }
+.q-prompt[lang]:not([lang="ja"]) { font-size: 1.05rem; }
+
+/* ===== JLS からの起動のみ ===== */
+body.is-locked .app { display: none; }
+.auth-gate-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: #f0f0f0;
+}
+.auth-gate-backdrop[hidden] { display: none; }
+.auth-gate-card {
+  width: 100%; max-width: 420px; padding: 28px 22px 20px;
+  text-align: center; background: var(--bg);
+  border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 20px;
+}
+.auth-gate-mascot { width: 110px; height: auto; margin-bottom: 8px; }
+.auth-gate-card h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.auth-gate-card p { margin: 0 0 20px; line-height: 1.55; color: var(--muted); }
+.auth-gate-link { display: flex; text-decoration: none; margin-bottom: 18px; }
+.auth-gate-card .lang-picker { margin: 0; }

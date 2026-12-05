@@ -79,9 +79,16 @@
    * 音声を1回聞き取り、答えと照合する
    * @returns {Promise<{matched:boolean, transcript:string}>}
    */
+  /** 画面で翻訳するためのコード付きエラー */
+  function coded(code, message) {
+    const e = new Error(message);
+    e.code = code;
+    return e;
+  }
+
   function listenAndCheck(q) {
     return new Promise((resolve, reject) => {
-      if (!Recognition) return reject(new Error('このブラウザは音声認識に対応していません。'));
+      if (!Recognition) return reject(coded('noRecognition', 'このブラウザは音声認識に対応していません。'));
       stopListening();
       const rec = new Recognition();
       activeRecognition = rec;
@@ -107,7 +114,9 @@
           network: '音声認識サービスに接続できません。',
           aborted: '聞き取りを中止しました。',
         };
-        reject(new Error(messages[e.error] || `音声認識エラー: ${e.error}`));
+        const err = coded(messages[e.error] ? e.error : 'recognition', messages[e.error] || `音声認識エラー: ${e.error}`);
+        err.detail = e.error;
+        reject(err);
       };
       rec.onend = () => {
         activeRecognition = null;

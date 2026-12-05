@@ -1,0 +1,14 @@
+# Cloudflare Pages に上げないもの
+.wrangler
+.dev.vars*
+.env*
+/_worker.js
+/_routes.json
+/functions
+node_modules
+.git
+.claude
+.DS_Store
+README.md
+wrangler.jsonc
+Gemini_Generated_Image_*.jpeg

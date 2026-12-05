@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="is-locked">
   <div class="app" id="app">
 
     <!-- ===== ホーム画面 ===== -->
@@ -16,23 +16,25 @@
       <header class="home-header">
         <h1 id="home-title" class="brand">にほんご<span>ステップ</span></h1>
         <div class="header-right">
-          <button type="button" class="icon-btn bgm-toggle" aria-label="BGMをミュート">🎵</button>
-          <div class="streak-pill" title="連続学習日数">
+          <button type="button" class="icon-btn bgm-toggle" aria-label="BGMをミュート" data-i18n-aria="bgm.mute">🎵</button>
+          <div class="streak-pill" title="連続学習日数" data-i18n-title="streak.aria">
             <span aria-hidden="true">🔥</span>
             <span id="home-streak">0</span>
           </div>
         </div>
       </header>
 
+      <nav class="lang-picker" id="lang-picker" aria-label="Language"></nav>
+
       <div class="hero-card">
         <div class="mascot-hero">
-          <img class="mascot mascot-lg" id="home-mascot" src="assets/shibo/hello.png" alt="しばお" width="283" height="360">
+          <img class="mascot mascot-lg" id="home-mascot" src="assets/shibo/hello.png" alt="しばお" data-i18n-alt="mascot.hello" width="283" height="360">
           <p class="bubble bubble-left" id="home-bubble">こんにちは！</p>
         </div>
-        <p class="hero-count"><span aria-hidden="true">🔥</span><span id="hero-streak">0</span><small>日連続</small></p>
+        <p class="hero-count"><span aria-hidden="true">🔥</span><span id="hero-streak">0</span><small data-i18n="hero.days">日連続</small></p>
         <p class="hero-sub" id="hero-message">今日のレッスンを始めましょう！</p>
-        <div class="freeze-row" aria-label="ストリークフリーズ">
-          <span>🧊 フリーズ</span>
+        <div class="freeze-row" aria-label="ストリークフリーズ" data-i18n-aria="freeze.aria">
+          <span data-i18n="freeze.label">🧊 フリーズ</span>
           <span id="freeze-count" class="freeze-count">1 / 2</span>
         </div>
       </div>
@@ -40,54 +42,54 @@
       <div class="stats-grid">
         <div class="stat">
           <span class="stat-num" id="stat-due">0</span>
-          <span class="stat-label">復習</span>
+          <span class="stat-label" data-i18n="stat.due">復習</span>
         </div>
         <div class="stat">
           <span class="stat-num" id="stat-new">0</span>
-          <span class="stat-label">新しい問題</span>
+          <span class="stat-label" data-i18n="stat.new">新しい問題</span>
         </div>
         <div class="stat">
           <span class="stat-num" id="stat-mastered">0</span>
-          <span class="stat-label">定着（Box5）</span>
+          <span class="stat-label" data-i18n="stat.mastered">定着（Box5）</span>
         </div>
       </div>
 
       <div class="level-picker">
-        <p class="level-picker-label" id="level-picker-label">新しく学ぶレベル</p>
+        <p class="level-picker-label" id="level-picker-label" data-i18n="level.label">新しく学ぶレベル</p>
         <div class="segmented" role="radiogroup" aria-labelledby="level-picker-label" id="level-picker">
-          <button type="button" role="radio" data-level="all" aria-checked="true">すべて</button>
+          <button type="button" role="radio" data-level="all" aria-checked="true" data-i18n="level.all">すべて</button>
           <button type="button" role="radio" data-level="N5" aria-checked="false">N5</button>
           <button type="button" role="radio" data-level="N4" aria-checked="false">N4</button>
           <button type="button" role="radio" data-level="N3" aria-checked="false">N3</button>
           <button type="button" role="radio" data-level="N2" aria-checked="false">N2</button>
         </div>
-        <p class="level-picker-note" id="level-picker-note">復習はすべてのレベルから出題されます</p>
+        <p class="level-picker-note" id="level-picker-note" data-i18n="level.noteDefault">復習はすべてのレベルから出題されます</p>
       </div>
 
-      <div class="level-list" id="level-list" aria-label="レベル別の進み具合"></div>
+      <div class="level-list" id="level-list" aria-label="レベル別の進み具合" data-i18n-aria="level.listAria"></div>
 
-      <button type="button" class="btn btn-primary btn-block" id="btn-start">レッスンを始める</button>
+      <button type="button" class="btn btn-primary btn-block" id="btn-start" data-i18n="start.start">レッスンを始める</button>
 
       <details class="data-panel">
-        <summary>データの保存・読み込み</summary>
-        <p class="data-note">学習データはこのブラウザ（LocalStorage）に保存されます。</p>
+        <summary data-i18n="data.summary">データの保存・読み込み</summary>
+        <p class="data-note" data-i18n="data.note">学習データはこのブラウザ（LocalStorage）に保存されます。</p>
         <div class="data-actions">
-          <button type="button" class="btn btn-secondary" id="btn-export">エクスポート</button>
-          <label class="btn btn-secondary" for="import-file">インポート</label>
+          <button type="button" class="btn btn-secondary" id="btn-export" data-i18n="data.export">エクスポート</button>
+          <label class="btn btn-secondary" for="import-file" data-i18n="data.import">インポート</label>
           <input type="file" id="import-file" accept="application/json,.json" hidden>
         </div>
       </details>
     </section>
 
     <!-- ===== レッスン画面 ===== -->
-    <section class="screen screen-lesson" id="screen-lesson" aria-label="レッスン">
+    <section class="screen screen-lesson" id="screen-lesson" aria-label="レッスン" data-i18n-aria="lesson.aria">
       <header class="lesson-header">
-        <button type="button" class="icon-btn" id="btn-quit" aria-label="セーブせずにやめる">✕</button>
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="セーブせずにやめる" data-i18n-aria="quit.aria">✕</button>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
-        <button type="button" class="icon-btn bgm-toggle small" aria-label="BGMをミュート">🎵</button>
-        <div class="streak-pill small" aria-label="連続学習日数">
+        <button type="button" class="icon-btn bgm-toggle small" aria-label="BGMをミュート" data-i18n-aria="bgm.mute">🎵</button>
+        <div class="streak-pill small" aria-label="連続学習日数" data-i18n-aria="streak.aria">
           <span aria-hidden="true">🔥</span><span id="lesson-streak">0</span>
         </div>
       </header>
@@ -96,31 +98,31 @@
         <div class="q-meta">
           <span class="badge" id="q-level">N5</span>
           <span class="q-category" id="q-category">語彙</span>
-          <span class="retry-tag" id="q-retry" hidden>もう一度</span>
+          <span class="retry-tag" id="q-retry" data-i18n="q.retry" hidden>もう一度</span>
         </div>
         <h2 class="q-instruction" id="q-instruction">正しいものを選んでください</h2>
 
         <div class="q-prompt-row">
           <img class="mascot mascot-sm" id="lesson-mascot" src="assets/shibo/thinking.png" alt="考え中のしばお" width="265" height="360">
           <div class="q-bubble">
-            <button type="button" class="speak-btn" id="btn-speak" aria-label="音声を再生">🔊</button>
+            <button type="button" class="speak-btn" id="btn-speak" aria-label="音声を再生" data-i18n-aria="speak.aria">🔊</button>
             <p class="q-prompt" id="q-prompt" lang="ja"></p>
           </div>
         </div>
         <p class="q-meaning" id="q-meaning"></p>
 
-        <div class="answer-area" id="answer-area" aria-label="回答エリア" aria-live="polite"></div>
-        <div class="token-bank" id="token-bank" aria-label="選択肢"></div>
+        <div class="answer-area" id="answer-area" aria-label="回答エリア" data-i18n-aria="answer.aria" aria-live="polite"></div>
+        <div class="token-bank" id="token-bank" aria-label="選択肢" data-i18n-aria="bank.aria"></div>
 
         <div class="mic-row">
-          <button type="button" class="mic-btn" id="btn-mic" aria-label="声で答える">🎤 声で答える</button>
+          <button type="button" class="mic-btn" id="btn-mic" aria-label="声で答える" data-i18n-aria="mic.aria" data-i18n="mic.label">🎤 声で答える</button>
           <span class="mic-status" id="mic-status" aria-live="polite"></span>
-          <button type="button" class="save-exit-btn" id="btn-save-exit">💾 セーブして終了</button>
+          <button type="button" class="save-exit-btn" id="btn-save-exit" data-i18n="saveExit">💾 セーブして終了</button>
         </div>
       </div>
 
       <footer class="lesson-footer">
-        <button type="button" class="btn btn-primary btn-block" id="btn-check" disabled>チェック</button>
+        <button type="button" class="btn btn-primary btn-block" id="btn-check" data-i18n="check" disabled>チェック</button>
       </footer>
 
       <!-- フィードバック ボトムシート -->
@@ -130,6 +132,7 @@
           <h3 class="sheet-title" id="sheet-title"></h3>
           <p class="sheet-answer" id="sheet-answer" lang="ja"></p>
           <p class="sheet-explain" id="sheet-explain" lang="ja"></p>
+          <p class="sheet-explain sheet-explain-l10n" id="sheet-explain-l10n" hidden></p>
           <button type="button" class="btn btn-block" id="btn-continue">次へ</button>
         </div>
       </div>
@@ -138,34 +141,48 @@
     <!-- ===== 完了画面 ===== -->
     <section class="screen screen-complete" id="screen-complete" aria-labelledby="complete-title">
       <div class="complete-inner">
-        <img class="mascot mascot-xl" src="assets/shibo/congrats.png" alt="トロフィーを掲げて喜ぶしばお" width="360" height="350">
-        <h2 id="complete-title">レッスン完了！</h2>
+        <img class="mascot mascot-xl" src="assets/shibo/congrats.png" alt="トロフィーを掲げて喜ぶしばお" data-i18n-alt="mascot.congrats" width="360" height="350">
+        <h2 id="complete-title" data-i18n="complete.title">レッスン完了！</h2>
         <p class="complete-note" id="complete-note"></p>
         <div class="complete-stats">
-          <div class="stat"><span class="stat-num" id="complete-total">0</span><span class="stat-label">問題</span></div>
-          <div class="stat"><span class="stat-num" id="complete-accuracy">0%</span><span class="stat-label">正答率</span></div>
+          <div class="stat"><span class="stat-num" id="complete-total">0</span><span class="stat-label" data-i18n="complete.questions">問題</span></div>
+          <div class="stat"><span class="stat-num" id="complete-accuracy">0%</span><span class="stat-label" data-i18n="complete.accuracy">正答率</span></div>
         </div>
-        <button type="button" class="btn btn-primary btn-block" id="btn-after-complete">つづける</button>
+        <button type="button" class="btn btn-primary btn-block" id="btn-after-complete" data-i18n="complete.continue">つづける</button>
       </div>
     </section>
 
     <!-- ===== ストリーク更新画面 ===== -->
     <section class="screen screen-streak" id="screen-streak" aria-labelledby="streak-title">
       <div class="complete-inner">
-        <img class="mascot mascot-xl" src="assets/shibo/keepitup.png" alt="炎を背負ってガッツポーズするしばお" width="354" height="360">
+        <img class="mascot mascot-xl" src="assets/shibo/keepitup.png" alt="炎を背負ってガッツポーズするしばお" data-i18n-alt="mascot.keepitup" width="354" height="360">
         <p class="streak-big"><span id="streak-big">1</span></p>
-        <h2 id="streak-title">日連続！その調子！</h2>
+        <h2 id="streak-title" data-i18n="streak.title">日連続！その調子！</h2>
         <p class="complete-note" id="streak-note"></p>
         <div class="week-dots" id="week-dots" aria-hidden="true"></div>
-        <button type="button" class="btn btn-primary btn-block" id="btn-home">ホームへ</button>
+        <button type="button" class="btn btn-primary btn-block" id="btn-home" data-i18n="streak.home">ホームへ</button>
       </div>
     </section>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- JLS から起動していないときの案内（他の JLS ツールと同じ） -->
+  <div id="jls-auth-gate" class="auth-gate-backdrop" hidden>
+    <div class="auth-gate-card" role="alertdialog" aria-labelledby="gate-title" aria-describedby="gate-desc">
+      <img class="mascot auth-gate-mascot" src="assets/shibo/hello.png" alt="" width="283" height="360">
+      <h2 id="gate-title" data-i18n="gate.title">利用制限</h2>
+      <p id="gate-desc" data-i18n="gate.desc">ログイン後に Japanese Learning Studio (JLS) から起動してください。</p>
+      <a href="https://jls-prod.xendouk.workers.dev" class="btn btn-primary auth-gate-link" data-i18n="gate.open">JLSを開く</a>
+      <nav class="lang-picker" aria-label="Language"></nav>
+    </div>
+  </div>
+
   <!-- file:// で開いた場合の問題データ（fetch が使えないため） -->
   <script src="data/questions_sample.js"></script>
+  <script src="data/questions_i18n.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/jls-gate.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/srs.js"></script>
   <script src="js/speech.js"></script>

@@ -6,16 +6,17 @@
 
   const $ = (id) => document.getElementById(id);
   const LEVELS = ['N5', 'N4', 'N3', 'N2'];
-  const CATEGORY_LABELS = { vocabulary: '語彙', grammar: '文法', sentence: '文の組み立て' };
+  const I18N = root.I18N;
+  const t = (key, vars) => I18N.t(key, vars);
 
-  /** しばお — ポーズと表示タイミング */
+  /** しばお — ポーズと表示タイミング（代替テキストは i18n の mascot.<ポーズ>） */
   const MASCOT = {
-    hello: { src: 'assets/shibo/hello.png', alt: '手をあげて挨拶するしばお' },
-    correct: { src: 'assets/shibo/correct.png', alt: '飛び跳ねて喜ぶしばお' },
-    thinking: { src: 'assets/shibo/thinking.png', alt: '教科書を持って考えるしばお' },
-    dontmind: { src: 'assets/shibo/dontmind.png', alt: '頭をかいて励ますしばお' },
-    keepitup: { src: 'assets/shibo/keepitup.png', alt: '炎を背負ってガッツポーズするしばお' },
-    congrats: { src: 'assets/shibo/congrats.png', alt: 'トロフィーを掲げるしばお' },
+    hello: { src: 'assets/shibo/hello.png' },
+    correct: { src: 'assets/shibo/correct.png' },
+    thinking: { src: 'assets/shibo/thinking.png' },
+    dontmind: { src: 'assets/shibo/dontmind.png' },
+    keepitup: { src: 'assets/shibo/keepitup.png' },
+    congrats: { src: 'assets/shibo/congrats.png' },
   };
 
   function preloadMascot() {
@@ -29,7 +30,7 @@
     const m = MASCOT[pose];
     if (!m || !imgEl) return;
     if (imgEl.getAttribute('src') !== m.src) imgEl.src = m.src;
-    imgEl.alt = m.alt;
+    imgEl.alt = t(`mascot.${pose}`);
   }
 
   function escapeHtml(str) {
@@ -94,19 +95,28 @@
     const levelEl = $('q-level');
     levelEl.textContent = q.level;
     levelEl.className = `badge ${q.level}`;
-    $('q-category').textContent = CATEGORY_LABELS[q.category] || q.category;
+    $('q-category').textContent = t(`cat.${q.category}`);
     $('q-retry').hidden = !opts.isRetry;
     $('lesson-streak').textContent = String(opts.streak);
     setMascot($('lesson-mascot'), 'thinking');
 
-    $('q-instruction').textContent =
-      q.category === 'sentence'
-        ? '文をならべかえてください'
-        : mode === 'tokens'
-          ? '＿＿＿に入るものをえらんでください'
-          : '＿＿＿に入る最もよいものはどれですか';
-    $('q-prompt').innerHTML = renderRuby(q.prompt);
-    $('q-meaning').textContent = q.category === 'sentence' ? '' : q.meaning || '';
+    $('q-instruction').textContent = t(
+      q.category === 'sentence' ? 'instr.order' : mode === 'tokens' ? 'instr.tokens' : 'instr.choice',
+    );
+    const meaning = I18N.meaning(q);
+    const prompt = $('q-prompt');
+    const meaningEl = $('q-meaning');
+    if (q.category === 'sentence' && I18N.locale !== 'ja') {
+      // 並べかえ: 作る文の意味を学習者の言語で示す（日本語の画面では原文の指示文）
+      prompt.textContent = meaning.text;
+      prompt.lang = meaning.lang;
+      meaningEl.textContent = '';
+    } else {
+      prompt.innerHTML = renderRuby(q.prompt);
+      prompt.lang = 'ja';
+      meaningEl.textContent = q.category === 'sentence' ? '' : meaning.text;
+      meaningEl.lang = meaning.lang;
+    }
 
     $('answer-area').classList.toggle('is-choice', mode === 'choice');
     $('token-bank').classList.toggle('is-choice', mode === 'choice');
@@ -155,7 +165,7 @@
       b.lang = 'ja';
       b.innerHTML = renderRuby(t.text);
       b.disabled = current.locked;
-      b.setAttribute('aria-label', `${stripRuby(t.text)}（タップで戻す）`);
+      b.setAttribute('aria-label', I18N.t('token.back', { t: stripRuby(t.text) }));
       b.addEventListener('click', () => unplaceToken(id));
       area.appendChild(b);
     });
@@ -221,7 +231,10 @@
     sheet.classList.add(correct ? 'is-correct' : 'is-wrong');
     setMascot($('sheet-mascot'), pose || (correct ? 'correct' : 'dontmind'));
 
-    $('sheet-title').textContent = message || (correct ? 'せいかい！' : 'どんまい！正解は…');
+    $('sheet-title').textContent = message || t(correct ? 'fb.correct' : 'fb.wrong');
+    const l10n = $('sheet-explain-l10n');
+    l10n.hidden = true;
+    l10n.textContent = '';
     if (correct) {
       $('sheet-answer').innerHTML = heardText ? `🎤「${escapeHtml(heardText)}」` : '';
       $('sheet-explain').textContent = '';
@@ -229,9 +242,15 @@
       const full = question.audioText || question.target;
       $('sheet-answer').innerHTML = `${renderRuby(question.target)}<br><small>${escapeHtml(stripRuby(full))}</small>`;
       $('sheet-explain').innerHTML = renderRuby(question.explanation || '');
+      const ex = I18N.explanation(question);
+      if (ex) {
+        l10n.textContent = ex.text;
+        l10n.lang = ex.lang;
+        l10n.hidden = false;
+      }
     }
     const btn = $('btn-continue');
-    btn.textContent = correct ? '次へ' : '理解した';
+    btn.textContent = t(correct ? 'next' : 'gotIt');
     sheet.classList.add('is-open');
     $('btn-check').hidden = true;
     setTimeout(() => btn.focus(), 50);
@@ -272,16 +291,16 @@
     // しばお: 継続中で今日まだなら「その調子！」、それ以外は「こんにちは！」
     if (shown > 0 && !doneToday) {
       setMascot($('home-mascot'), 'keepitup');
-      $('home-bubble').textContent = `その調子！今日も続けて ${shown + 1}日目にしよう！`;
-      $('hero-message').textContent = 'ストリークを守ろう 🔥';
+      $('home-bubble').textContent = t('home.bubble.keep', { n: shown + 1 });
+      $('hero-message').textContent = t('home.msg.keep');
     } else if (doneToday) {
       setMascot($('home-mascot'), 'hello');
-      $('home-bubble').textContent = '今日のレッスンは達成済み！また明日ね！';
-      $('hero-message').textContent = '復習が残っていれば練習もできます';
+      $('home-bubble').textContent = t('home.bubble.done');
+      $('hero-message').textContent = t('home.msg.done');
     } else {
       setMascot($('home-mascot'), 'hello');
-      $('home-bubble').textContent = 'こんにちは！いっしょに日本語をがんばろう！';
-      $('hero-message').textContent = '今日のレッスンを始めましょう！';
+      $('home-bubble').textContent = t('home.bubble.hello');
+      $('hero-message').textContent = t('home.msg.hello');
     }
 
     $('stat-due').textContent = String(dueCount);
@@ -299,7 +318,7 @@
       const row = document.createElement('div');
       row.className = 'level-row' + (level !== 'all' && level !== lv ? ' is-dim' : '');
       row.innerHTML = `<span class="badge ${lv}">${lv}</span>
-        <div class="level-bar" role="progressbar" aria-label="${lv} の習熟度" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
+        <div class="level-bar" role="progressbar" aria-label="${escapeHtml(t('level.barAria', { lv }))}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
         <span class="level-count">${learned}/${qs.length}</span>`;
       list.appendChild(row);
     });
@@ -308,17 +327,14 @@
       b.setAttribute('aria-checked', String(b.dataset.level === level));
       b.tabIndex = b.dataset.level === level ? 0 : -1;
     });
-    const label = level === 'all' ? 'すべてのレベル（N5から順に）' : `${level}`;
-    $('level-picker-note').textContent =
-      newCount > 0
-        ? `${label}の新しい問題が出ます。復習はすべてのレベルから出題されます。`
-        : `${label}の新しい問題はすべて学習しました。復習はすべてのレベルから出題されます。`;
+    const label = level === 'all' ? t('level.allLong') : level;
+    $('level-picker-note').textContent = t(newCount > 0 ? 'level.noteNew' : 'level.noteDone', { label });
 
     $('btn-start').textContent = resume
-      ? `続きから再開（残り ${resume.remaining} 問）`
+      ? t('start.resume', { n: resume.remaining })
       : dueCount + newCount > 0
-        ? 'レッスンを始める'
-        : `練習する（${level === 'all' ? '全レベル' : level}）`;
+        ? t('start.start')
+        : t('start.practice', { lv: level === 'all' ? t('level.allShort') : level });
   }
 
   function renderComplete({ total, accuracy, note }) {
@@ -331,13 +347,12 @@
   function renderStreak({ streak, note, today }) {
     $('streak-big').textContent = String(streak);
     $('streak-note').textContent = note;
-    const days = ['日', '月', '火', '水', '木', '金', '土'];
     const wrap = $('week-dots');
     wrap.innerHTML = '';
     for (let i = 6; i >= 0; i--) {
       const d = root.AppStorage.parseDate(root.AppStorage.addDays(today, -i));
       const span = document.createElement('span');
-      span.textContent = days[d.getDay()];
+      span.textContent = I18N.weekdayNarrow(d);
       if (i < streak) span.className = 'on';
       wrap.appendChild(span);
     }

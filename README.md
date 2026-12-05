@@ -6,14 +6,44 @@ Leitner式5段階間隔反復（SRS）を組み合わせた、完全クライア
 
 マスコットは柴犬の **しばお (Shibo)** です。
 
-## 起動方法
+## 公開と起動（JLS からのみ）
+
+JLS（Japanese Learning Studio）の他のツールと同じく、**JLS にログインしてから起動したときだけ使えます**。
+
+- 公開先: <https://nihongo-step-5j8.pages.dev/>（Cloudflare Pages の無料枠）
+- JLS の生徒ホームのカード／教師のツール一覧から開くと、JLS の API（`GET /api/v1/auth/sso/nihongo-step`）が
+  24時間有効のチケット（HMAC-SHA256、`aud: "nihongo-step"`）を付けた URL `?ticket=…&lang=…` を開きます。
+- `js/jls-gate.js` がブラウザでチケットを確かめ、URL から消してタブ（sessionStorage）に保存します。
+  チケットがない・期限切れ・別ツール用・改ざんされたときは「利用制限」画面と「JLSを開く」ボタンだけを表示します。
+  鍵はブラウザに配られるので本当の秘密ではありません（他の JLS ゲームと同じ方式）。
+- 学習データは JLS の利用者ごとに分けて保存します（`jp_learning_progress:<uid>`）。
+
+### ローカルで試す
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8123 --bind 127.0.0.1
 ```
 
-ブラウザで <http://localhost:8000> を開きます。`index.html` を直接開いても動作します（同梱の `data/questions_sample.js` を使用）。
-GitHub Pages / Firebase Hosting などの静的ホスティングにそのまま置けます。
+チケットが必要です。JLS のローカル環境（8787）から起動するか、同じ鍵で署名した試験用チケットを付けて開きます。
+
+### デプロイ（Cloudflare Pages・無料枠）
+
+公開するファイルだけを一時フォルダーにコピーしてから上げます。
+
+```bash
+rm -rf /tmp/nihongo-step-dist && mkdir /tmp/nihongo-step-dist && cp -R index.html css js data assets BGM /tmp/nihongo-step-dist/
+npx wrangler pages deploy /tmp/nihongo-step-dist --project-name nihongo-step --branch main
+```
+
+## 多言語対応
+
+JLS と同じ7言語（日本語・English・Tiếng Việt・Bahasa Melayu・Bahasa Indonesia・Español・ภาษาไทย）。
+ホームと利用制限画面の国旗ボタンで切りかえます。言語は `?lang=` → 前回選んだ言語 → JLS のチケットの言語 → ブラウザの言語 → 英語 の順に決まります。
+
+- 画面の文言: `js/i18n.js`（キーごとに7言語）
+- 問題の意味・解説の訳: `data/questions_i18n.js`（`window.QUESTION_I18N`。Claude による訳で、教師の確認前）
+- 日本語の問題文・選択肢は翻訳しません。解説は日本語の原文の下に訳を表示します（日本語の画面では原文のみ）。
+- 並べかえ問題は、作る文の意味を学習者の言語で表示します。
 
 ## 構成
 
@@ -26,10 +56,13 @@ GitHub Pages / Firebase Hosting などの静的ホスティングにそのまま
 │   ├── storage.js            # LocalStorage・ストリーク判定・JSONインポート/エクスポート
 │   ├── speech.js             # Web Speech API（読み上げ・音声認識）
 │   ├── bgm.js                # 画面ごとのBGM（クロスフェード・ミュート）
+│   ├── i18n.js               # 7言語の画面文言・言語の切りかえ
+│   ├── jls-gate.js           # JLS のチケットの確認（JLS からのみ起動）
 │   └── ui.js                 # DOM描画（トークン、プログレスバー、ルビ、しばお）
 ├── data/
 │   ├── questions_sample.json # N5〜N2 問題（各レベル60問・計240問）
-│   └── questions_sample.js   # 上記と同内容（file:// 用）
+│   ├── questions_sample.js   # 上記と同内容（file:// 用）
+│   └── questions_i18n.js     # 意味・解説の訳（en / vi / ms / id / es / th）
 ├── assets/shibo/             # しばおの6ポーズ
 └── BGM/                      # BGM（MP3）
 ```
