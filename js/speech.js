@@ -67,7 +67,7 @@
   function isMatch(transcript, q) {
     const t = normalize(transcript);
     if (!t) return false;
-    const targets = [q.target, q.reading].map(normalize).filter(Boolean);
+    const targets = [q.target, q.reading].concat(q.alternatives || []).map(normalize).filter(Boolean);
     if (targets.includes(t)) return true;
     // 文全体を発話した場合
     if (q.audioText && normalize(q.audioText) === t) return true;

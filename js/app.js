@@ -8,12 +8,24 @@
   const { AppStorage: Store, SRS, UI, Speech, BGM } = window;
   const $ = (id) => document.getElementById(id);
   const QUESTIONS_URL = 'data/questions_sample.json';
+  const LEVEL_KEY = 'jp_level';
+  const LEVEL_OPTIONS = ['all', 'N5', 'N4', 'N3', 'N2'];
+
+  function loadLevel() {
+    try {
+      const v = localStorage.getItem(LEVEL_KEY);
+      return LEVEL_OPTIONS.includes(v) ? v : 'all';
+    } catch (_) {
+      return 'all';
+    }
+  }
 
   const state = {
     questions: [],
     progress: null,
     session: null,
     practice: false,
+    level: loadLevel(), // 新しい問題を出すレベル
     combo: 0, // 連続正解
     missStreak: 0, // 連続ミス
     streakResult: null,
@@ -62,8 +74,9 @@
       progress: state.progress,
       questions: state.questions,
       dueCount: SRS.countDue(state.questions, state.progress, t),
-      newCount: SRS.countNew(state.questions, state.progress),
+      newCount: SRS.countNew(state.questions, state.progress, { level: state.level }),
       today: t,
+      level: state.level,
     });
   }
 
@@ -85,10 +98,10 @@
       return;
     }
     const t = today();
-    let queue = SRS.getDailySessionQueue(state.questions, state.progress, t);
+    let queue = SRS.getDailySessionQueue(state.questions, state.progress, t, { level: state.level });
     state.practice = queue.length === 0;
     if (state.practice) {
-      queue = SRS.getPracticeQueue(state.questions, state.progress, 5);
+      queue = SRS.getPracticeQueue(state.questions, state.progress, 5, { level: state.level });
       UI.toast('今日の復習は完了！練習モードです（復習日は変わりません）');
     }
     state.session = new SRS.Session(queue, state.progress, { updateSrs: !state.practice, today: t });
@@ -124,7 +137,10 @@
   function checkAnswer() {
     if (!state.session || UI.isFeedbackOpen() || !UI.hasAnswer()) return;
     const q = state.session.current;
-    const correct = normalizeAnswer(UI.getAnswer()) === normalizeAnswer(q.target);
+    const answer = normalizeAnswer(UI.getAnswer());
+    // 並べかえ問題では、語順を入れかえても正しい文を alternatives に持たせる
+    const accepted = [q.target].concat(Array.isArray(q.alternatives) ? q.alternatives : []);
+    const correct = accepted.some((a) => normalizeAnswer(a) === answer);
     submit(correct);
   }
 
@@ -273,6 +289,21 @@
     }
   }
 
+  function setLevel(level, focus) {
+    if (!LEVEL_OPTIONS.includes(level)) return;
+    state.level = level;
+    try {
+      localStorage.setItem(LEVEL_KEY, level);
+    } catch (_) {
+      /* 保存できなくても今回は有効 */
+    }
+    refreshHome();
+    if (focus) {
+      const b = document.querySelector(`#level-picker [data-level="${level}"]`);
+      if (b) b.focus();
+    }
+  }
+
   // ---------- イベント ----------
   function bindEvents() {
     $('btn-start').addEventListener('click', startSession);
@@ -286,6 +317,19 @@
     $('btn-speak').addEventListener('click', () => speakQuestion());
     $('btn-mic').addEventListener('click', listen);
     $('btn-export').addEventListener('click', handleExport);
+    const picker = $('level-picker');
+    picker.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-level]');
+      if (b) setLevel(b.dataset.level, true);
+    });
+    // ラジオグループの矢印キー操作
+    picker.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const i = (LEVEL_OPTIONS.indexOf(state.level) + step + LEVEL_OPTIONS.length) % LEVEL_OPTIONS.length;
+      setLevel(LEVEL_OPTIONS[i], true);
+    });
     $('import-file').addEventListener('change', handleImport);
     document.querySelectorAll('.bgm-toggle').forEach((b) => b.addEventListener('click', () => BGM.toggleMuted()));
     BGM.onMuteChange((muted) => {

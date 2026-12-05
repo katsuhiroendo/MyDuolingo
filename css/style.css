@@ -146,6 +146,20 @@ html, body {
 .stat-num { font-size: 1.5rem; font-weight: 900; }
 .stat-label { font-size: .78rem; color: var(--muted); font-weight: 700; }
 
+.level-picker { margin-bottom: 14px; }
+.level-picker-label { margin: 0 0 8px; font-weight: 800; font-size: .95rem; }
+.level-picker-note { margin: 6px 0 0; font-size: .78rem; color: var(--muted); }
+.segmented { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 6px; }
+.segmented button {
+  min-height: var(--tap);
+  border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px;
+  background: #fff; color: var(--muted);
+  font: inherit; font-weight: 900; font-size: .95rem; cursor: pointer;
+}
+.segmented button:active { transform: translateY(2px); border-bottom-width: 2px; }
+.segmented button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.segmented button[aria-checked="true"] { background: #ddf4ff; border-color: #84d8ff; color: var(--blue-dark); }
+.level-row.is-dim { opacity: .4; }
 .level-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
 .level-row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; }
 .level-row .badge { justify-self: start; }

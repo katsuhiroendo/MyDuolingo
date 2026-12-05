@@ -260,7 +260,7 @@
     return alive ? s.current : 0;
   }
 
-  function renderHome({ progress, questions, dueCount, newCount, today }) {
+  function renderHome({ progress, questions, dueCount, newCount, today, level = 'all' }) {
     const s = progress.streak;
     const doneToday = s.lastCompletedDate === today;
     const shown = visibleStreak(s, today);
@@ -297,14 +297,25 @@
       const score = qs.reduce((sum, q) => sum + (progress.items[q.id] ? progress.items[q.id].box : 0), 0);
       const pct = Math.round((score / (qs.length * 5)) * 100);
       const row = document.createElement('div');
-      row.className = 'level-row';
+      row.className = 'level-row' + (level !== 'all' && level !== lv ? ' is-dim' : '');
       row.innerHTML = `<span class="badge ${lv}">${lv}</span>
         <div class="level-bar" role="progressbar" aria-label="${lv} の習熟度" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>
         <span class="level-count">${learned}/${qs.length}</span>`;
       list.appendChild(row);
     });
 
-    $('btn-start').textContent = dueCount + newCount > 0 ? 'レッスンを始める' : '練習する（今日の復習は完了）';
+    document.querySelectorAll('#level-picker [data-level]').forEach((b) => {
+      b.setAttribute('aria-checked', String(b.dataset.level === level));
+      b.tabIndex = b.dataset.level === level ? 0 : -1;
+    });
+    const label = level === 'all' ? 'すべてのレベル（N5から順に）' : `${level}`;
+    $('level-picker-note').textContent =
+      newCount > 0
+        ? `${label}の新しい問題が出ます。復習はすべてのレベルから出題されます。`
+        : `${label}の新しい問題はすべて学習しました。復習はすべてのレベルから出題されます。`;
+
+    $('btn-start').textContent =
+      dueCount + newCount > 0 ? 'レッスンを始める' : `練習する（${level === 'all' ? '全レベル' : level}）`;
   }
 
   function renderComplete({ total, accuracy, note }) {

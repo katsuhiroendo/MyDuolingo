@@ -52,6 +52,18 @@
         </div>
       </div>
 
+      <div class="level-picker">
+        <p class="level-picker-label" id="level-picker-label">新しく学ぶレベル</p>
+        <div class="segmented" role="radiogroup" aria-labelledby="level-picker-label" id="level-picker">
+          <button type="button" role="radio" data-level="all" aria-checked="true">すべて</button>
+          <button type="button" role="radio" data-level="N5" aria-checked="false">N5</button>
+          <button type="button" role="radio" data-level="N4" aria-checked="false">N4</button>
+          <button type="button" role="radio" data-level="N3" aria-checked="false">N3</button>
+          <button type="button" role="radio" data-level="N2" aria-checked="false">N2</button>
+        </div>
+        <p class="level-picker-note" id="level-picker-note">復習はすべてのレベルから出題されます</p>
+      </div>
+
       <div class="level-list" id="level-list" aria-label="レベル別の進み具合"></div>
 
       <button type="button" class="btn btn-primary btn-block" id="btn-start">レッスンを始める</button>

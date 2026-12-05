@@ -46,24 +46,30 @@
     return item;
   }
 
+  /** level が 'all' / 未指定なら全問、'N5' などならそのレベルだけ */
+  function inLevel(q, level) {
+    return !level || level === 'all' || q.level === level;
+  }
+
   /**
    * 今日のセッションキューを生成
    * - nextReviewDate <= 今日 の復習アイテム（期日の古い順、最大10）
-   * - 未学習アイテム（最大5）
+   * - 未学習アイテム（最大5）… level を指定するとそのレベルからだけ補充
    * - 合計最大15問をシャッフル
+   * 復習はレベルに関係なく出題する（覚えた問題を忘れないため）
    */
-  function getDailySessionQueue(questions, progress, today = S.todayStr()) {
+  function getDailySessionQueue(questions, progress, today = S.todayStr(), { level = 'all' } = {}) {
     const due = questions
       .filter((q) => progress.items[q.id] && progress.items[q.id].nextReviewDate <= today)
       .sort((a, b) => progress.items[a.id].nextReviewDate.localeCompare(progress.items[b.id].nextReviewDate))
       .slice(0, MAX_DUE);
-    const fresh = questions.filter((q) => !progress.items[q.id]).slice(0, MAX_NEW);
+    const fresh = questions.filter((q) => !progress.items[q.id] && inLevel(q, level)).slice(0, MAX_NEW);
     return shuffle(due.concat(fresh).slice(0, SESSION_SIZE));
   }
 
   /** 期日前のアイテムを含む練習用キュー（次回日が近い順） */
-  function getPracticeQueue(questions, progress, size = 5) {
-    const sorted = questions.slice().sort((a, b) => {
+  function getPracticeQueue(questions, progress, size = 5, { level = 'all' } = {}) {
+    const sorted = questions.filter((q) => inLevel(q, level)).sort((a, b) => {
       const da = progress.items[a.id] ? progress.items[a.id].nextReviewDate : '0000-00-00';
       const db = progress.items[b.id] ? progress.items[b.id].nextReviewDate : '0000-00-00';
       return da.localeCompare(db);
@@ -75,8 +81,8 @@
     return questions.filter((q) => progress.items[q.id] && progress.items[q.id].nextReviewDate <= today).length;
   }
 
-  function countNew(questions, progress) {
-    return questions.filter((q) => !progress.items[q.id]).length;
+  function countNew(questions, progress, { level = 'all' } = {}) {
+    return questions.filter((q) => !progress.items[q.id] && inLevel(q, level)).length;
   }
 
   /**
@@ -140,6 +146,7 @@
     MAX_NEW,
     SESSION_SIZE,
     shuffle,
+    inLevel,
     updateItem,
     getDailySessionQueue,
     getPracticeQueue,
