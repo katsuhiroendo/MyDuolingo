@@ -70,21 +70,21 @@
     return Store.todayStr();
   }
 
-  function savedResume(t) {
-    const saved = Store.loadSession(t);
+  function savedResume(day) {
+    const saved = Store.loadSession(day);
     return saved ? { remaining: saved.queueIds.length - saved.index } : null;
   }
 
   function refreshHome() {
-    const t = today();
+    const day = today();
     UI.renderHome({
       progress: state.progress,
       questions: state.questions,
-      dueCount: SRS.countDue(state.questions, state.progress, t),
+      dueCount: SRS.countDue(state.questions, state.progress, day),
       newCount: SRS.countNew(state.questions, state.progress, { level: state.level }),
-      today: t,
+      today: day,
       level: state.level,
-      resume: savedResume(t),
+      resume: savedResume(day),
     });
   }
 
@@ -105,15 +105,15 @@
       UI.toast(t('toast.noData'), true);
       return;
     }
-    const t = today();
-    if (resumeSession(t)) return;
-    let queue = SRS.getDailySessionQueue(state.questions, state.progress, t, { level: state.level });
+    const day = today();
+    if (resumeSession(day)) return;
+    let queue = SRS.getDailySessionQueue(state.questions, state.progress, day, { level: state.level });
     state.practice = queue.length === 0;
     if (state.practice) {
       queue = SRS.getPracticeQueue(state.questions, state.progress, 5, { level: state.level });
       UI.toast(t('toast.practice'));
     }
-    state.session = new SRS.Session(queue, state.progress, { updateSrs: !state.practice, today: t });
+    state.session = new SRS.Session(queue, state.progress, { updateSrs: !state.practice, today: day });
     state.combo = 0;
     state.missStreak = 0;
     UI.setProgress(0);
@@ -123,8 +123,8 @@
   }
 
   /** セーブしたレッスンがあれば再開する */
-  function resumeSession(t) {
-    const saved = Store.loadSession(t);
+  function resumeSession(day) {
+    const saved = Store.loadSession(day);
     if (!saved) return false;
     Store.clearSession();
     const session = SRS.Session.fromJSON(saved, state.byId, state.progress);
@@ -236,9 +236,9 @@
 
   function finishSession() {
     const s = state.session;
-    const t = today();
+    const day = today();
     Store.clearSession();
-    state.streakResult = Store.checkAndUpdateStreak(state.progress, t);
+    state.streakResult = Store.checkAndUpdateStreak(state.progress, day);
     Store.saveProgress(state.progress);
 
     const firstTryCorrect = s.initialTotal - new Set(s.queue.slice(s.initialTotal).map((q) => q.id)).size;
