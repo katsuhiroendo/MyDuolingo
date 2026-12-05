@@ -138,6 +138,44 @@
       this.index += 1;
       return this.current;
     }
+
+    /** 途中セーブ用（問題は ID で保存） */
+    toJSON() {
+      return {
+        queueIds: this.queue.map((q) => q.id),
+        index: this.index,
+        initialTotal: this.initialTotal,
+        correctCount: this.correctCount,
+        attempted: Array.from(this.attempted),
+        mistakeCount: this.mistakeCount,
+        updateSrs: this.updateSrs,
+        today: this.today,
+      };
+    }
+
+    /**
+     * セーブデータから復元。問題が見つからないなど不正なら null
+     * @param {object} data toJSON() の結果
+     * @param {Map<string,object>} byId 問題 ID → 問題
+     */
+    static fromJSON(data, byId, progress) {
+      if (!data || !Array.isArray(data.queueIds) || !Number.isInteger(data.index)) return null;
+      const queue = data.queueIds.map((id) => byId.get(id));
+      if (queue.some((q) => !q) || data.index < 0 || data.index >= queue.length) return null;
+      const s = new Session([], progress, { updateSrs: data.updateSrs !== false, today: data.today });
+      s.queue = queue;
+      s.index = data.index;
+      s.initialTotal = Number.isInteger(data.initialTotal) ? data.initialTotal : queue.length;
+      s.correctCount = Number.isInteger(data.correctCount) ? data.correctCount : 0;
+      s.attempted = new Set(Array.isArray(data.attempted) ? data.attempted : []);
+      s.mistakeCount = Number.isInteger(data.mistakeCount) ? data.mistakeCount : 0;
+      return s;
+    }
+
+    /** 残りの問題数（やり直し分を含む） */
+    get remaining() {
+      return Math.max(0, this.queue.length - this.index);
+    }
   }
 
   const SRS = {

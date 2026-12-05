@@ -260,7 +260,7 @@
     return alive ? s.current : 0;
   }
 
-  function renderHome({ progress, questions, dueCount, newCount, today, level = 'all' }) {
+  function renderHome({ progress, questions, dueCount, newCount, today, level = 'all', resume = null }) {
     const s = progress.streak;
     const doneToday = s.lastCompletedDate === today;
     const shown = visibleStreak(s, today);
@@ -314,8 +314,11 @@
         ? `${label}の新しい問題が出ます。復習はすべてのレベルから出題されます。`
         : `${label}の新しい問題はすべて学習しました。復習はすべてのレベルから出題されます。`;
 
-    $('btn-start').textContent =
-      dueCount + newCount > 0 ? 'レッスンを始める' : `練習する（${level === 'all' ? '全レベル' : level}）`;
+    $('btn-start').textContent = resume
+      ? `続きから再開（残り ${resume.remaining} 問）`
+      : dueCount + newCount > 0
+        ? 'レッスンを始める'
+        : `練習する（${level === 'all' ? '全レベル' : level}）`;
   }
 
   function renderComplete({ total, accuracy, note }) {

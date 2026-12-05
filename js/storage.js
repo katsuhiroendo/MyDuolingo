@@ -5,6 +5,7 @@
   'use strict';
 
   const STORAGE_KEY = 'jp_learning_progress';
+  const SESSION_KEY = 'jp_saved_session';
   const MAX_FREEZE = 2;
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -120,6 +121,45 @@
     }
   }
 
+  // ---- 途中セーブしたレッスン ----
+  function saveSession(data) {
+    if (!backend) return false;
+    try {
+      backend.setItem(SESSION_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.warn('レッスンをセーブできません:', e);
+      return false;
+    }
+  }
+
+  /** 今日セーブしたレッスンだけを返す（日付が変わったものは破棄） */
+  function loadSession(today = todayStr()) {
+    if (!backend) return null;
+    try {
+      const raw = backend.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.savedDate !== today) {
+        clearSession();
+        return null;
+      }
+      return data;
+    } catch (_) {
+      clearSession();
+      return null;
+    }
+  }
+
+  function clearSession() {
+    if (!backend) return;
+    try {
+      backend.removeItem(SESSION_KEY);
+    } catch (_) {
+      /* noop */
+    }
+  }
+
   /**
    * セッション完了時のストリーク更新（progress を直接変更して返す）
    * @returns {{changed:boolean, usedFreeze:boolean, earnedFreeze:boolean, reset:boolean}}
@@ -212,6 +252,9 @@
     validateProgress,
     loadProgress,
     saveProgress,
+    saveSession,
+    loadSession,
+    clearSession,
     checkAndUpdateStreak,
     exportProgress,
     importProgress,

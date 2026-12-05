@@ -294,6 +294,15 @@ ruby rt { font-size: .55em; color: var(--muted); font-weight: 500; }
 .mic-btn.is-listening { border-color: var(--red); color: var(--red); animation: pulse .9s ease-in-out infinite; }
 .mic-btn[hidden] { display: none; }
 .mic-status { font-size: .85rem; color: var(--muted); }
+.save-exit-btn {
+  margin-left: auto;
+  min-height: 44px; padding: 8px 14px; border-radius: 12px;
+  border: 2px solid var(--line); border-bottom-width: 4px; background: #fff;
+  font: inherit; font-weight: 800; font-size: .9rem; color: var(--muted); cursor: pointer;
+}
+.save-exit-btn:hover { background: var(--soft); }
+.save-exit-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+.save-exit-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .lesson-footer {
   position: sticky; bottom: 0;

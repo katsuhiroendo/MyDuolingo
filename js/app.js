@@ -22,6 +22,7 @@
 
   const state = {
     questions: [],
+    byId: new Map(),
     progress: null,
     session: null,
     practice: false,
@@ -68,6 +69,11 @@
     return Store.todayStr();
   }
 
+  function savedResume(t) {
+    const saved = Store.loadSession(t);
+    return saved ? { remaining: saved.queueIds.length - saved.index } : null;
+  }
+
   function refreshHome() {
     const t = today();
     UI.renderHome({
@@ -77,6 +83,7 @@
       newCount: SRS.countNew(state.questions, state.progress, { level: state.level }),
       today: t,
       level: state.level,
+      resume: savedResume(t),
     });
   }
 
@@ -98,6 +105,7 @@
       return;
     }
     const t = today();
+    if (resumeSession(t)) return;
     let queue = SRS.getDailySessionQueue(state.questions, state.progress, t, { level: state.level });
     state.practice = queue.length === 0;
     if (state.practice) {
@@ -111,6 +119,52 @@
     UI.showScreen('lesson');
     BGM.play('lesson');
     showQuestion();
+  }
+
+  /** セーブしたレッスンがあれば再開する */
+  function resumeSession(t) {
+    const saved = Store.loadSession(t);
+    if (!saved) return false;
+    Store.clearSession();
+    const session = SRS.Session.fromJSON(saved, state.byId, state.progress);
+    if (!session) {
+      UI.toast('セーブデータを読み込めなかったため、新しいレッスンを始めます', true);
+      return false;
+    }
+    state.session = session;
+    state.practice = !!saved.practice;
+    state.combo = Number.isInteger(saved.combo) ? saved.combo : 0;
+    state.missStreak = Number.isInteger(saved.missStreak) ? saved.missStreak : 0;
+    UI.setProgress(session.progressRatio);
+    UI.showScreen('lesson');
+    BGM.play('lesson');
+    showQuestion();
+    UI.toast(`続きから再開します（残り ${session.remaining} 問）`);
+    return true;
+  }
+
+  /** 今の位置をセーブしてホームへ */
+  function saveAndExit() {
+    const s = state.session;
+    if (!s) return;
+    // 回答済み（フィードバック表示中）なら次の問題から再開する
+    if (UI.isFeedbackOpen()) {
+      s.next();
+      if (s.isComplete) {
+        finishSession();
+        return;
+      }
+    }
+    const ok = Store.saveSession({
+      ...s.toJSON(),
+      practice: state.practice,
+      combo: state.combo,
+      missStreak: state.missStreak,
+      savedDate: today(),
+    });
+    goHome();
+    if (ok) UI.toast(`セーブしました。続き（残り ${s.remaining} 問）はホームから再開できます`);
+    else UI.toast('セーブできませんでした（ブラウザの保存領域を確認してください）', true);
   }
 
   function modeFor(q) {
@@ -182,6 +236,7 @@
   function finishSession() {
     const s = state.session;
     const t = today();
+    Store.clearSession();
     state.streakResult = Store.checkAndUpdateStreak(state.progress, t);
     Store.saveProgress(state.progress);
 
@@ -282,6 +337,7 @@
     if (!file) return;
     try {
       state.progress = await Store.importProgress(file);
+      Store.clearSession(); // 進捗が入れかわったので途中のレッスンは破棄
       goHome();
       UI.toast('学習データを読み込みました');
     } catch (err) {
@@ -310,12 +366,16 @@
     $('btn-check').addEventListener('click', checkAnswer);
     $('btn-continue').addEventListener('click', continueSession);
     $('btn-quit').addEventListener('click', () => {
-      if (window.confirm('レッスンをやめますか？（ここまでの復習結果は保存されています）')) goHome();
+      if (window.confirm('セーブせずにやめますか？\n（解答済みの問題の結果は保存されています。続きから再開したいときは「セーブして終了」を使ってください）')) {
+        Store.clearSession();
+        goHome();
+      }
     });
     $('btn-after-complete').addEventListener('click', afterComplete);
     $('btn-home').addEventListener('click', goHome);
     $('btn-speak').addEventListener('click', () => speakQuestion());
     $('btn-mic').addEventListener('click', listen);
+    $('btn-save-exit').addEventListener('click', saveAndExit);
     $('btn-export').addEventListener('click', handleExport);
     const picker = $('level-picker');
     picker.addEventListener('click', (e) => {
@@ -358,6 +418,7 @@
     bindEvents();
     state.progress = Store.loadProgress();
     state.questions = await loadQuestions();
+    state.byId = new Map(state.questions.map((q) => [q.id, q]));
     if (!state.questions.length) UI.toast('問題データを読み込めませんでした。', true);
     goHome();
   }
